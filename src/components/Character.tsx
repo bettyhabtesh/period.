@@ -38,8 +38,8 @@ export const Character: React.FC<CharacterProps> = ({
   useEffect(() => {
     float.value = withRepeat(
       withSequence(
-        withTiming(-8, { duration: 2000, easing: Easing.inOut(Easing.sine) }),
-        withTiming(0, { duration: 2000, easing: Easing.inOut(Easing.sine) })
+        withTiming(-8, { duration: 2000, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0, { duration: 2000, easing: Easing.inOut(Easing.sin) })
       ),
       -1,
       false
