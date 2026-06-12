@@ -1,86 +1,84 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import {
   ScrollView,
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
-  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  withSequence,
-  FadeInDown,
-  FadeIn,
-} from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 
-import { useCycleStore, useUserStore, useQuestStore } from '../../src/store';
-import { COLORS, PHASES } from '../../src/constants/theme';
-import { Character } from '../../src/components/Character';
-import { GlassCard } from '../../src/components/GlassCard';
-import { XPBar } from '../../src/components/XPBar';
-import { PhaseBadge } from '../../src/components/PhaseBadge';
-import { formatEthiopianDate } from '../../src/utils/ethiopianCalendar';
-
-const { width } = Dimensions.get('window');
+import { useCycleStore, useUserStore, useQuestStore } from '../../store';
+import { COLORS, PHASES } from '../../constants/theme';
+import { Character } from '../../components/Character';
+import { GlassCard } from '../../components/GlassCard';
+import { XPBar } from '../../components/XPBar';
+import { PhaseBadge } from '../../components/PhaseBadge';
+import { BloodMoonBanner } from '../../components/BloodMoonBanner';
+import { StreakBadge } from '../../components/StreakBadge';
+import { PhaseProgress } from '../../components/PhaseProgress';
+import { PhaseEffects } from '../../components/effects/PhaseEffects';
+import { PhaseEducationCard } from '../../components/PhaseEducationCard';
+import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { phase, cycleDay, cycleLength, daysUntilNext } = useCycleStore();
-  const { name, xp, maxXp, level, coins, energy, waterGlasses, moodScore } = useUserStore();
+  const router = useRouter();
+  const {
+    phase, cycleDay, cycleLength, daysUntilNext,
+    phaseProgress, daysUntilNextPhase, nextPhase, recalculate,
+  } = useCycleStore();
+  const { name, xp, maxXp, level, coins, energy, waterGlasses, moodScore, streak, drinkWater } = useUserStore();
   const { quests, incrementQuest } = useQuestStore();
   const phaseData = PHASES[phase];
   const today = new Date();
 
+  useEffect(() => { recalculate(); }, []);
+
   const statCards = [
-    { label: 'Days until\nnext period', value: `${daysUntilNext}`, emoji: '📅', color: phaseData.color },
     { label: 'Cycle\nlength', value: `${cycleLength}`, emoji: '🔄', color: COLORS.purpleLight },
     { label: 'Energy\nlevel', value: `${energy}%`, emoji: '⚡', color: '#F6C90E' },
     { label: 'Mood\nscore', value: `${moodScore}/10`, emoji: '😔', color: COLORS.pink },
     { label: 'Glasses\nof water', value: `${waterGlasses}`, emoji: '💧', color: '#63B3ED' },
+    { label: 'Coins', value: `${coins}`, emoji: '🪙', color: COLORS.gold },
   ];
 
   return (
-    <LinearGradient
-      colors={phaseData.bgGradient as any}
-      style={styles.root}
-    >
+    <LinearGradient colors={phaseData.bgGradient as any} style={styles.root}>
+      <PhaseEffects phase={phase} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 100 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Header ── */}
+        {/* Header */}
         <Animated.View entering={FadeIn.duration(400)} style={styles.header}>
           <View style={styles.headerLeft}>
             <View style={[styles.avatar, { borderColor: phaseData.color }]}>
               <Text style={styles.avatarText}>👸🏾</Text>
             </View>
             <View>
-              <Text style={styles.greeting}>
-                Selam, {name}! 👑
-              </Text>
-              <Text style={styles.subGreeting}>You've got this!</Text>
+              <Text style={styles.greeting}>Selam, {name}! 👑</Text>
+              <Text style={styles.subGreeting}>You've got this, queen</Text>
             </View>
           </View>
-          <TouchableOpacity style={styles.bell}>
-            <Ionicons name="notifications-outline" size={22} color="#fff" />
-            <View style={styles.bellDot} />
-          </TouchableOpacity>
+          <View style={styles.headerRight}>
+            <StreakBadge streak={streak} />
+            <TouchableOpacity style={styles.bell}>
+              <Ionicons name="notifications-outline" size={22} color="#fff" />
+              <View style={styles.bellDot} />
+            </TouchableOpacity>
+          </View>
         </Animated.View>
 
-        {/* ── Date Row ── */}
+        {/* Date Row */}
         <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.dateRow}>
           <View>
-            <Text style={styles.dateEth}>{formatEthiopianDate(today).split(',')[0] + ', ' + (new Date().getFullYear() - 8) + ' E.C'}</Text>
-            <Text style={styles.dateEthSub}>Megabit 21, 2016 E.C</Text>
+            <Text style={styles.dateEth}>{formatEthiopianDate(today)}</Text>
           </View>
           <Ionicons name="repeat-outline" size={18} color={COLORS.textMuted} />
           <View style={{ alignItems: 'flex-end' }}>
@@ -93,13 +91,28 @@ export default function HomeScreen() {
           </View>
         </Animated.View>
 
-        {/* ── Phase Badge ── */}
+        {/* Blood Moon Banner */}
+        <Animated.View entering={FadeInDown.delay(120).duration(500)}>
+          <BloodMoonBanner daysUntil={daysUntilNext} />
+        </Animated.View>
+
+        {/* Phase Badge + Progress */}
         <Animated.View entering={FadeInDown.delay(150).duration(400)} style={styles.phaseBadgeRow}>
           <PhaseBadge phase={phase} size="lg" />
           <Text style={[styles.phaseDays, { color: phaseData.accentColor }]}>{phaseData.days}</Text>
         </Animated.View>
 
-        {/* ── Character ── */}
+        <Animated.View entering={FadeInDown.delay(170).duration(400)}>
+          <PhaseProgress
+            phase={phase}
+            progress={phaseProgress}
+            cycleDay={cycleDay}
+            daysUntilNextPhase={daysUntilNextPhase}
+            nextPhase={nextPhase}
+          />
+        </Animated.View>
+
+        {/* Character */}
         <Animated.View entering={FadeInDown.delay(200).duration(600)} style={styles.characterArea}>
           <Character phase={phase} size={220} showSpeech />
           <View style={styles.sideStats}>
@@ -107,26 +120,29 @@ export default function HomeScreen() {
               <Text style={styles.miniLabel}>Mood</Text>
               <Text style={styles.miniEmoji}>😔</Text>
             </GlassCard>
-            <GlassCard style={styles.miniStat} padding={10}>
-              <Text style={styles.miniLabel}>Energy</Text>
-              <View style={[styles.energyBar, { backgroundColor: 'rgba(255,50,50,0.2)' }]}>
-                <View style={[styles.energyFill, { width: `${energy}%`, backgroundColor: '#E53E3E' }]} />
-              </View>
-              <Text style={[styles.miniValue, { color: '#E53E3E' }]}>{energy}%</Text>
-            </GlassCard>
+            <TouchableOpacity onPress={drinkWater}>
+              <GlassCard style={styles.miniStat} padding={10}>
+                <Text style={styles.miniLabel}>Water</Text>
+                <Text style={styles.miniEmoji}>💧</Text>
+                <Text style={[styles.miniValue, { color: '#63B3ED' }]}>{waterGlasses}/8</Text>
+              </GlassCard>
+            </TouchableOpacity>
           </View>
         </Animated.View>
 
-        {/* ── XP Bar ── */}
+        {/* XP Bar */}
         <Animated.View entering={FadeInDown.delay(250).duration(400)} style={styles.xpSection}>
           <XPBar xp={xp} maxXp={maxXp} level={level} color={phaseData.accentColor} />
         </Animated.View>
 
-        {/* ── Today's Stats ── */}
+        {/* Phase Education */}
+        <PhaseEducationCard phase={phase} />
+
+        {/* Today's Stats */}
         <Animated.View entering={FadeInDown.delay(300).duration(400)}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Today's Stats</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/insights')}>
               <Text style={[styles.viewAll, { color: phaseData.accentColor }]}>View all {'>'}</Text>
             </TouchableOpacity>
           </View>
@@ -145,21 +161,18 @@ export default function HomeScreen() {
           </ScrollView>
         </Animated.View>
 
-        {/* ── Daily Quests ── */}
+        {/* Daily Quests */}
         <Animated.View entering={FadeInDown.delay(350).duration(400)}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Daily Quests</Text>
-            <Text style={styles.resetTimer}>Resets in 10:45:12</Text>
+            <Text style={styles.resetTimer}>Resets at midnight</Text>
           </View>
           <GlassCard style={styles.questsCard} padding={0}>
             {quests.map((quest, i) => (
               <TouchableOpacity
                 key={quest.id}
                 onPress={() => incrementQuest(quest.id)}
-                style={[
-                  styles.questRow,
-                  i < quests.length - 1 && styles.questBorder,
-                ]}
+                style={[styles.questRow, i < quests.length - 1 && styles.questBorder]}
               >
                 <Text style={styles.questEmoji}>{quest.emoji}</Text>
                 <View style={styles.questInfo}>
@@ -190,10 +203,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 18 },
-
-  // Header
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatar: {
     width: 48, height: 48, borderRadius: 24,
     borderWidth: 2, backgroundColor: 'rgba(255,255,255,0.1)',
@@ -207,8 +219,6 @@ const styles = StyleSheet.create({
     position: 'absolute', top: 8, right: 8,
     width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.red,
   },
-
-  // Date
   dateRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     backgroundColor: 'rgba(255,255,255,0.06)',
@@ -217,49 +227,29 @@ const styles = StyleSheet.create({
   dateEth: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   dateEthSub: { color: COLORS.textMuted, fontSize: 11, marginTop: 2 },
   dateGreg: { color: '#FFFFFF', fontSize: 14, fontWeight: '600', textAlign: 'right' },
-
-  // Phase
   phaseBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   phaseDays: { fontSize: 14, fontWeight: '600' },
-
-  // Character
   characterArea: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
   sideStats: { gap: 12, alignItems: 'center' },
   miniStat: { width: 80, alignItems: 'center', gap: 4, borderRadius: 16 },
   miniLabel: { color: COLORS.textMuted, fontSize: 11, textAlign: 'center' },
   miniEmoji: { fontSize: 24 },
   miniValue: { fontSize: 12, fontWeight: '700' },
-  energyBar: {
-    width: 50, height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 2,
-  },
-  energyFill: { height: '100%', borderRadius: 4 },
-
-  // XP
   xpSection: {
     backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 18, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
   },
-
-  // Section
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   sectionTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
   viewAll: { fontSize: 13 },
   resetTimer: { color: COLORS.textMuted, fontSize: 12 },
-
-  // Stats
   statsScroll: { marginHorizontal: -16, paddingHorizontal: 16 },
-  statCard: {
-    width: 100, alignItems: 'center', marginRight: 10, gap: 6, borderRadius: 18,
-  },
+  statCard: { width: 100, alignItems: 'center', marginRight: 10, gap: 6, borderRadius: 18 },
   statEmoji: { fontSize: 28 },
   statValue: { fontSize: 18, fontWeight: '800' },
   statLabel: { color: COLORS.textMuted, fontSize: 11, textAlign: 'center' },
-
-  // Quests
   questsCard: { borderRadius: 20, overflow: 'hidden' },
-  questRow: {
-    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12,
-  },
+  questRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
   questBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)' },
   questEmoji: { fontSize: 22, width: 30 },
   questEmoji2: { fontSize: 18 },

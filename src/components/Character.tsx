@@ -8,7 +8,8 @@ import Animated, {
   withSequence,
   Easing,
 } from 'react-native-reanimated';
-import { Phase, PHASES } from '../constants/theme';
+import { Phase, PHASES, getCharacterEvolution } from '../constants/theme';
+import { useUserStore } from '../store';
 
 // Asset map — swap paths here when new assets are added
 const CHARACTER_ASSETS: Record<Phase, ImageSourcePropType> = {
@@ -22,6 +23,7 @@ interface CharacterProps {
   phase: Phase;
   size?: number;
   showSpeech?: boolean;
+  showEvolution?: boolean;
   style?: object;
 }
 
@@ -29,8 +31,11 @@ export const Character: React.FC<CharacterProps> = ({
   phase,
   size = 200,
   showSpeech = true,
+  showEvolution = false,
   style,
 }) => {
+  const { characterLevel } = useUserStore();
+  const evolution = getCharacterEvolution(characterLevel);
   const phaseData = PHASES[phase];
   const float = useSharedValue(0);
   const opacity = useSharedValue(0);
@@ -38,8 +43,8 @@ export const Character: React.FC<CharacterProps> = ({
   useEffect(() => {
     float.value = withRepeat(
       withSequence(
-        withTiming(-8, { duration: 2000, easing: Easing.inOut(Easing.sine) }),
-        withTiming(0, { duration: 2000, easing: Easing.inOut(Easing.sine) })
+        withTiming(-8, { duration: 2000, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0, { duration: 2000, easing: Easing.inOut(Easing.sin) })
       ),
       -1,
       false
@@ -57,6 +62,11 @@ export const Character: React.FC<CharacterProps> = ({
       {showSpeech && (
         <View style={[styles.speechBubble, { borderColor: phaseData.color + '60' }]}>
           <Text style={styles.speechText}>{phaseData.speech}</Text>
+        </View>
+      )}
+      {showEvolution && (
+        <View style={[styles.evolutionBadge, { borderColor: phaseData.color + '60' }]}>
+          <Text style={styles.evolutionText}>{evolution.emoji} {evolution.name}</Text>
         </View>
       )}
       <Animated.View style={[floatStyle, { width: size, height: size }]}>
@@ -89,5 +99,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
     lineHeight: 22,
+  },
+  evolutionBadge: {
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    marginBottom: 8,
+  },
+  evolutionText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
   },
 });

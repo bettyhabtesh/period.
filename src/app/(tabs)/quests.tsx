@@ -13,10 +13,10 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-import { useCycleStore, useUserStore } from '../store';
-import { COLORS, PHASES, Phase } from '../constants/theme';
-import { Character } from '../components/Character';
-import { GlassCard } from '../components/GlassCard';
+import { useCycleStore, useUserStore } from '../../store';
+import { COLORS, PHASES, Phase } from '../../constants/theme';
+import { Character } from '../../components/Character';
+import { GlassCard } from '../../components/GlassCard';
 
 const { width } = Dimensions.get('window');
 
@@ -86,8 +86,10 @@ interface FoodItem {
 
 export default function FoodQuestScreen() {
   const insets = useSafeAreaInsets();
-  const { phase, setPhase } = useCycleStore();
-  const { addXp, addCoins } = useUserStore();
+  const { phase: currentPhase } = useCycleStore();
+  const [previewPhase, setPreviewPhase] = useState<Phase>(currentPhase);
+  const phase = previewPhase;
+  const { addXp, addCoins, unlockedFoods, unlockFood } = useUserStore();
   const phaseData = PHASES[phase];
 
   const [lastFed, setLastFed] = useState<FoodItem | null>(null);
@@ -122,7 +124,8 @@ export default function FoodQuestScreen() {
         withSpring(1)
       );
       addXp(food.xp);
-      addCoins(food.xp);
+      addCoins(Math.max(food.xp, 5));
+      unlockFood(food.id);
     } else {
       charWobble.value = withSequence(
         withTiming(-10, { duration: 80 }),
@@ -169,7 +172,7 @@ export default function FoodQuestScreen() {
             {(['menstrual', 'follicular', 'ovulation', 'luteal'] as Phase[]).map((p) => (
               <TouchableOpacity
                 key={p}
-                onPress={() => setPhase(p)}
+                onPress={() => setPreviewPhase(p)}
                 style={[
                   styles.phaseTab,
                   { backgroundColor: PHASES[p].color + (phase === p ? 'FF' : '30') },

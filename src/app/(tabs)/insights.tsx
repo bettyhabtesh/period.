@@ -9,10 +9,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Circle, G, Text as SvgText } from 'react-native-svg';
 
-import { useCycleStore } from '../../src/store';
-import { COLORS, PHASES, Phase } from '../../src/constants/theme';
-import { GlassCard } from '../../src/components/GlassCard';
-import { Character } from '../../src/components/Character';
+import { useCycleStore, useUserStore } from '../../store';
+import { COLORS, PHASES, Phase } from '../../constants/theme';
+import { GlassCard } from '../../components/GlassCard';
+import { Character } from '../../components/Character';
 
 const { width } = Dimensions.get('window');
 
@@ -120,7 +120,8 @@ function MoodWave() {
 
 export default function InsightsScreen() {
   const insets = useSafeAreaInsets();
-  const { phase } = useCycleStore();
+  const { phase, cycleLength } = useCycleStore();
+  const { streak } = useUserStore();
   const phaseData = PHASES[phase];
   const [activeTab, setActiveTab] = useState('Overview');
 
@@ -245,9 +246,9 @@ export default function InsightsScreen() {
         <Animated.View entering={FadeInDown.delay(350).duration(400)}>
           <View style={styles.streakRow}>
             {[
-              { label: 'Tracking Streak', value: '14 days', emoji: '🔥' },
+              { label: 'Tracking Streak', value: `${streak} days`, emoji: '🔥' },
               { label: 'Total Cycles', value: '6 logged', emoji: '📊' },
-              { label: 'Avg Length', value: '28 days', emoji: '📅' },
+              { label: 'Avg Length', value: `${cycleLength} days`, emoji: '📅' },
             ].map((s) => (
               <GlassCard key={s.label} style={styles.streakCard} padding={14}>
                 <Text style={styles.streakEmoji}>{s.emoji}</Text>

@@ -12,11 +12,13 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-import { useCycleStore, useUserStore, useCharacterStore } from '../store';
-import { COLORS, PHASES, Phase } from '../constants/theme';
-import { Character } from '../components/Character';
-import { GlassCard } from '../components/GlassCard';
-import { XPBar } from '../components/XPBar';
+import { useRouter } from 'expo-router';
+import { useCycleStore, useUserStore, useCharacterStore } from '../../store';
+import { COLORS, PHASES, Phase, CHARACTER_EVOLUTION, getCharacterEvolution } from '../../constants/theme';
+import { ACHIEVEMENTS } from '../../constants/achievements';
+import { Character } from '../../components/Character';
+import { GlassCard } from '../../components/GlassCard';
+import { XPBar } from '../../components/XPBar';
 
 const { width } = Dimensions.get('window');
 
@@ -28,23 +30,14 @@ const EVOLUTION_LABELS: Record<Phase, string> = {
   luteal: 'Chaos Queen',
 };
 
-const ACHIEVEMENTS = [
-  { emoji: '🩸', label: 'First Period\nTracker', unlocked: true },
-  { emoji: '7️⃣', label: '7 Day\nStreak', unlocked: true },
-  { emoji: '💧', label: 'Water\nWarrior', unlocked: true },
-  { emoji: '🥗', label: 'Healthy\nQueen', unlocked: true },
-  { emoji: '🍫', label: 'Chocolate\nLover', unlocked: true },
-  { emoji: '👸', label: 'Self Care\nQueen', unlocked: true },
-  { emoji: '⭐', label: 'XP\nAddict', unlocked: true },
-  { emoji: '🔒', label: '???', unlocked: false },
-];
-
 const OUTFIT_TABS = ['Badges', 'Outfits', 'Skins', 'Items'];
 
 export default function CharacterScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { phase } = useCycleStore();
-  const { xp, maxXp, level, coins } = useUserStore();
+  const { xp, maxXp, level, coins, achievements, characterLevel, streak } = useUserStore();
+  const evolution = getCharacterEvolution(characterLevel);
   const { mood, happiness, hunger, feed, pet } = useCharacterStore();
   const phaseData = PHASES[phase];
 
@@ -87,8 +80,9 @@ export default function CharacterScreen() {
               <View style={styles.charInfo}>
                 <Text style={styles.charName}>Zemzem 👑</Text>
                 <Text style={[styles.charTitle, { color: phaseData.accentColor }]}>
-                  {phaseData.characterName}
+                  {evolution.emoji} {evolution.name}
                 </Text>
+                <Text style={styles.streakText}>🔥 {streak} day streak</Text>
                 <View style={[styles.levelPill, { backgroundColor: phaseData.color + '30', borderColor: phaseData.color + '60' }]}>
                   <Text style={[styles.levelPillText, { color: phaseData.accentColor }]}>Level {level}</Text>
                 </View>
@@ -103,7 +97,7 @@ export default function CharacterScreen() {
                 </View>
               </View>
               <Animated.View style={bounceStyle}>
-                <Character phase={phase} size={160} showSpeech={false} />
+                <Character phase={phase} size={160} showSpeech={false} showEvolution />
                 {feedAnim && (
                   <Animated.View entering={FadeIn} style={styles.feedPop}>
                     <Text style={styles.feedPopText}>+10 💕</Text>
@@ -160,9 +154,9 @@ export default function CharacterScreen() {
         <Animated.View entering={FadeInDown.delay(250).duration(400)}>
           <View style={styles.actionsRow}>
             {[
-              { label: 'Dress Up', emoji: '👗', onPress: () => {} },
+              { label: 'Shop', emoji: '👗', onPress: () => router.push('/shop') },
               { label: 'Feed', emoji: '🍲', onPress: handleFeed },
-              { label: 'Upgrades', emoji: '⭐', onPress: () => {} },
+              { label: 'Quests', emoji: '⭐', onPress: () => router.push('/(tabs)/quests') },
             ].map((action) => (
               <TouchableOpacity
                 key={action.label}
@@ -187,11 +181,14 @@ export default function CharacterScreen() {
             </TouchableOpacity>
           </View>
           <View style={styles.achievementsGrid}>
-            {ACHIEVEMENTS.map((a, i) => (
-              <View key={i} style={[styles.achieveBadge, !a.unlocked && styles.achieveLocked]}>
-                <Text style={styles.achieveEmoji}>{a.unlocked ? a.emoji : '🔒'}</Text>
-              </View>
-            ))}
+            {ACHIEVEMENTS.map((a) => {
+              const unlocked = achievements.includes(a.id);
+              return (
+                <View key={a.id} style={[styles.achieveBadge, !unlocked && styles.achieveLocked]}>
+                  <Text style={styles.achieveEmoji}>{unlocked ? a.emoji : '🔒'}</Text>
+                </View>
+              );
+            })}
           </View>
         </Animated.View>
 
@@ -221,17 +218,20 @@ export default function CharacterScreen() {
           </View>
 
           <View style={styles.badgeGrid}>
-            {ACHIEVEMENTS.map((a, i) => (
-              <GlassCard
-                key={i}
-                style={styles.badgeCard}
-                padding={12}
-                borderColor={a.unlocked ? phaseData.color + '40' : 'rgba(255,255,255,0.06)'}
-              >
-                <Text style={styles.badgeEmoji}>{a.unlocked ? a.emoji : '🔒'}</Text>
-                <Text style={styles.badgeLabel}>{a.label}</Text>
-              </GlassCard>
-            ))}
+            {ACHIEVEMENTS.map((a) => {
+              const unlocked = achievements.includes(a.id);
+              return (
+                <GlassCard
+                  key={a.id}
+                  style={styles.badgeCard}
+                  padding={12}
+                  borderColor={unlocked ? phaseData.color + '40' : 'rgba(255,255,255,0.06)'}
+                >
+                  <Text style={styles.badgeEmoji}>{unlocked ? a.emoji : '🔒'}</Text>
+                  <Text style={styles.badgeLabel}>{a.title}</Text>
+                </GlassCard>
+              );
+            })}
           </View>
         </Animated.View>
 
@@ -285,6 +285,7 @@ const styles = StyleSheet.create({
   charInfo: { flex: 1, gap: 8, paddingTop: 8 },
   charName: { color: '#fff', fontSize: 22, fontWeight: '800' },
   charTitle: { fontSize: 14, fontWeight: '600' },
+  streakText: { color: COLORS.gold, fontSize: 12, fontWeight: '700', marginTop: 4 },
   levelPill: {
     alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4,
     borderRadius: 20, borderWidth: 1,

@@ -80,8 +80,25 @@ export const COLORS = {
   purple: '#805AD5',
   purpleLight: '#B794F4',
   red: '#E53E3E',
+  crimson: '#8B0000',
+  rose: '#FF6B6B',
+  burgundy: '#4A0E0E',
+  softPink: '#FFB3C6',
   green: '#38A169',
 };
+
+export const CHARACTER_EVOLUTION = [
+  { level: 1, name: 'Tiny Seed', emoji: '🌱' },
+  { level: 2, name: 'Blooming Flower', emoji: '🌺' },
+  { level: 3, name: 'Moon Spirit', emoji: '🌙' },
+  { level: 4, name: 'Queen of Cycles', emoji: '👸' },
+  { level: 5, name: 'Legendary Guardian', emoji: '🦋' },
+] as const;
+
+export function getCharacterEvolution(characterLevel: number) {
+  const idx = Math.min(Math.max(characterLevel - 1, 0), CHARACTER_EVOLUTION.length - 1);
+  return CHARACTER_EVOLUTION[idx];
+}
 
 export const FONTS = {
   heading: 'System',

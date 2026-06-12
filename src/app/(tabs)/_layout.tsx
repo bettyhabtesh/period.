@@ -3,8 +3,8 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useCycleStore } from '../../src/store';
-import { PHASES } from '../../src/constants/theme';
+import { useCycleStore } from '../../store';
+import { PHASES } from '../../constants/theme';
 
 type TabIconProps = {
   name: keyof typeof Ionicons.glyphMap;
